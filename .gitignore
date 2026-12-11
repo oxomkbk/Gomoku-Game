@@ -1,0 +1,18 @@
+# Runtime room / party data (never commit player data)
+rooms/*
+!rooms/.htaccess
+!rooms/index.php
+
+# Secrets and local configuration
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.log
+*.bak
+*.sql
+
+# OS junk
+.DS_Store
+Thumbs.db

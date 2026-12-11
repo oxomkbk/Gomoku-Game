@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0e0c0a">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="开一间五子棋室，邀请好友跨网络对弈、多房间大厅观战，或和大师 AI 切磋一局。">
+  <title>泥嚎糕手五子棋</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=21">
+  <script src="app.js?v=21" defer type="module"></script>
+</head>
+<body data-board-theme="wood" data-turn-color="black">
+  <!-- 动态氛围背景 + 60fps 粒子特效 Canvas -->
+  <div class="arena-backdrop" aria-hidden="true">
+    <div class="backdrop-light"></div>
+    <div class="backdrop-pattern"></div>
+  </div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <svg class="sprites" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-join" viewBox="0 0 24 24"><path d="M14 4h5v16h-5M4 12h10m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-3-1.8-6-1.8-8.5-1v13.5c2.5-.8 5.5-.8 8.5 1 3-1.8 6-1.8 8.5-1V5c-2.5-.8-5.5-.8-8.5 1zm0 0v13.5"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.8L12.5 5v14l-4.7-4.5H4zm12-1.2c2.5 1.8 2.5 5.6 0 7.4m2.8-10.2c4.4 3.4 4.4 9.6 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.8L12.5 5v14l-4.7-4.5H4zm12.5 0 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11m0-11-11 11"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m10 6-6 6 6 6m-6-6h16"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M5 13v7h14v-7"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 14 10l6.5 2-6.5 2-2 6.5-2-6.5L3.5 12 10 10z"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2.5v2.5m0 14v2.5M2.5 12H5m14 0h2.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="10.5" height="10.5" rx="2"/><path d="M5.5 14.5H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5a2 2 0 0 1 2 2v.5"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8m-4-4v4m-5-17h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3m10-5h3v2a3 3 0 0 1-3 3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0 1.4 5.5M20 4v7h-7"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  </defs></svg>
+
+  <!-- 顶部游戏客户端导航 -->
+  <header class="top">
+    <div class="wrap nav">
+      <a class="brand" href="./" id="brand">
+        <span class="brand-crest" aria-hidden="true">
+          <i class="s-b"></i><i class="s-w"></i>
+        </span>
+        <span class="brand-text">
+          <strong>泥嚎糕手五子棋</strong>
+          <small>GOMOKU SALON · 多人联机与观战</small>
+        </span>
+      </a>
+      <nav aria-label="游戏设置">
+        <button id="hub-jump" class="nav-pill hall-jump" type="button" aria-label="直达互动游戏馆">
+          <span>🎮 游戏馆</span>
+        </button>
+        <button id="hall-jump" class="nav-pill hall-jump" type="button" aria-label="查看在线棋室大厅">
+          <svg><use href="#i-eye"/></svg><span id="hall-jump-label">在线大厅</span>
+        </button>
+        <button id="theme-top" class="nav-pill" type="button" aria-label="切换棋盘材质">
+          <svg><use href="#i-spark"/></svg><span id="theme-top-label">典藏榧木</span>
+        </button>
+        <button id="sound" class="nav-pill" type="button" aria-label="开启落子音效" aria-pressed="false">
+          <svg><use href="#i-mute"/></svg><span>音效</span>
+        </button>
+        <button id="rules" class="nav-pill" type="button" aria-label="玩法">
+          <svg><use href="#i-book"/></svg><span>玩法</span>
+        </button>
+        <button id="fullscreen-btn" class="nav-pill fs-btn" type="button" aria-label="切换全屏沉浸模式" aria-pressed="false">
+          <svg><use href="#i-full"/></svg><span>全屏</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- ==================== 旗舰联机游戏大厅 ==================== -->
+    <section id="lobby">
+      <button id="resume" class="resume" hidden></button>
+
+      <div class="hall-layout">
+        <!-- 左侧：3D 视差主舞台海报 + 核心联机开局 -->
+        <article class="hero-stage anim-in" style="--d:0">
+          <div class="stage-frame-corners" aria-hidden="true">
+            <i class="c-tl"></i><i class="c-tr"></i><i class="c-bl"></i><i class="c-br"></i>
+          </div>
+
+          <figure class="hero-poster" id="hero-tilt">
+            <img src="assets/duel.webp" alt="黑棋和白棋两位选手在金色棋盘上对阵的插画" width="1220" height="813" fetchpriority="high">
+            <div class="poster-sheen" aria-hidden="true"></div>
+            <div class="poster-scrim" aria-hidden="true"></div>
+            <div class="poster-seal" aria-hidden="true"><span>五子</span></div>
+            <div class="poster-live">
+              <i></i><span>跨网联机 · 多房间观战</span>
+            </div>
+          </figure>
+
+          <div class="hero-deck">
+            <div class="hero-copy">
+              <h1><span class="t-title">泥嚎糕手<em>五子棋</em></span></h1>
+              <p>落子有声，棋盘生光。创建公开或私密好友房，支持多人实时观战与喝彩互动。</p>
+            </div>
+
+            <div class="hero-actions">
+              <button class="btn btn-seal btn-shine" id="create" type="button">
+                <svg><use href="#i-plus"/></svg><span>创建房间</span>
+              </button>
+              <button class="btn btn-ivory" id="join" type="button">
+                <svg><use href="#i-join"/></svg><span>房号加入</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 右侧：紧凑棋手档案 + 游戏模式陈列 + 实时棋盘材质切换台 -->
+        <div class="hall-rail">
+          <!-- 紧凑棋手荣誉卡（不再横跨整屏拉伸） -->
+          <div class="career-card anim-in" id="career-bar" style="--d:1">
+            <div class="career-top">
+              <span class="career-avatar" aria-hidden="true">弈</span>
+              <div class="career-id">
+                <div class="career-name-row">
+                  <strong id="career-name">棋馆新客</strong>
+                  <span id="career-rank" class="rank-pill">初入棋馆</span>
+                </div>
+                <small id="career-sub">本机战绩实时记录</small>
+              </div>
+              <button type="button" class="edit-name-btn" id="edit-profile">改名</button>
+            </div>
+            <div class="career-stats">
+              <div class="c-stat"><strong id="stat-games">0</strong><span>总对局</span></div>
+              <div class="c-stat"><strong id="stat-rate">0%</strong><span>胜率</span></div>
+              <div class="c-stat"><strong id="stat-streak">0</strong><span>最高连胜</span></div>
+              <div class="c-stat"><strong id="stat-ai">0</strong><span>胜大师</span></div>
+            </div>
+          </div>
+
+          <div class="mode-card card-ai anim-in" style="--d:2">
+            <button class="mode-card-main" id="bot" type="button">
+              <div class="card-emblem" aria-hidden="true">
+                <span class="emblem-grid"></span>
+                <i class="em-stone b"></i>
+                <i class="em-stone w"></i>
+                <span class="em-ring"></span>
+              </div>
+              <div class="card-info">
+                <div class="card-title-row">
+                  <strong>挑战大师电脑</strong>
+                  <span class="go-circle"><svg><use href="#i-arrow"/></svg></span>
+                </div>
+                <p>Rapfi WASM 棋力引擎，点选难度秒开局</p>
+              </div>
+            </button>
+            <div class="quick-levels" role="group" aria-label="快速选择电脑难度">
+              <button type="button" class="lvl-pill" data-quick-bot="normal">轻松切磋</button>
+              <button type="button" class="lvl-pill is-hot" data-quick-bot="strong">大师快棋</button>
+              <button type="button" class="lvl-pill" data-quick-bot="deep">大师深算</button>
+            </div>
+          </div>
+
+          <button class="mode-card card-local anim-in" id="local" type="button" style="--d:3">
+            <div class="card-emblem" aria-hidden="true">
+              <span class="emblem-grid"></span>
+              <i class="em-stone w"></i>
+              <i class="em-stone b"></i>
+            </div>
+            <div class="card-info">
+              <div class="card-title-row">
+                <strong>同屏双人对决</strong>
+                <span class="go-circle"><svg><use href="#i-arrow"/></svg></span>
+              </div>
+              <p>面对面轮流执子，一屏畅玩零延迟</p>
+            </div>
+          </button>
+
+          <div class="skin-showcase anim-in" style="--d:4">
+            <div class="skin-head">
+              <span>典藏棋盘皮肤</span>
+              <small>点击即时切换</small>
+            </div>
+            <div class="skin-swatches" role="radiogroup" aria-label="选择棋盘皮肤">
+              <button type="button" class="swatch is-active" data-set-theme="wood" aria-checked="true">
+                <span class="sw-preview sw-wood"></span>
+                <span>典藏榧木</span>
+              </button>
+              <button type="button" class="swatch" data-set-theme="jade" aria-checked="false">
+                <span class="sw-preview sw-jade"></span>
+                <span>墨玉鎏金</span>
+              </button>
+              <button type="button" class="swatch" data-set-theme="porcelain" aria-checked="false">
+                <span class="sw-preview sw-porcelain"></span>
+                <span>青花瓷韵</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下半区双栏：左 实时在线棋室大厅 + 右 段位晋升阶梯 -->
+      <div class="hall-lower anim-in" style="--d:5">
+        <section class="rooms-hall" id="rooms-hall">
+          <div class="rooms-bar">
+            <div class="rooms-title">
+              <h2>在线棋室大厅</h2>
+              <span id="rooms-count" class="rooms-badge">0 桌在线</span>
+            </div>
+
+            <div class="rooms-filters" role="tablist" aria-label="筛选房间">
+              <button type="button" class="filter-pill is-active" data-room-filter="all" aria-selected="true">全部</button>
+              <button type="button" class="filter-pill" data-room-filter="waiting" aria-selected="false">等待入座</button>
+              <button type="button" class="filter-pill" data-room-filter="playing" aria-selected="false">激战观战</button>
+            </div>
+
+            <form class="quick-room-form" id="quick-room-form">
+              <input id="quick-code" type="text" inputmode="numeric" maxlength="6" placeholder="6位房号" aria-label="输入 6 位房间号">
+              <button type="submit" class="mini-act" data-quick-act="join">入座</button>
+              <button type="button" class="mini-act ghost" id="quick-watch-btn"><svg><use href="#i-eye"/></svg>观战</button>
+            </form>
+
+            <button type="button" class="refresh-btn" id="refresh-rooms" aria-label="刷新房间列表">
+              <svg><use href="#i-refresh"/></svg><span>刷新</span>
+            </button>
+          </div>
+
+          <div id="room-list" class="room-grid">
+            <div class="rooms-empty">
+              <p>正在扫描在线棋室…</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 右侧：棋手段位晋升阶梯 -->
+        <aside class="rank-ladder" aria-label="棋手段位晋升阶梯">
+          <div class="ladder-head">
+            <h3>棋馆段位阶梯</h3>
+            <span id="ladder-progress-text">距离下一段位还需 2 胜</span>
+          </div>
+          <div class="ladder-bar"><i id="ladder-fill" style="width:8%"></i></div>
+          <ol class="ladder-steps" id="ladder-steps">
+            <li data-rank="0"><span>初入棋馆</span><small>0 胜</small></li>
+            <li data-rank="1"><span>弈林新秀</span><small>2 胜</small></li>
+            <li data-rank="2"><span>纵横五子</span><small>6 胜 / 2 胜大师</small></li>
+            <li data-rank="3"><span>国手名家</span><small>15 胜 / 5 胜大师</small></li>
+            <li data-rank="4"><span>一代宗师</span><small>30 胜 / 10 胜大师</small></li>
+          </ol>
+        </aside>
+      </div>
+
+      <!-- 全站多玩法互动游戏矩阵（清晰分类 + 搜索 + 随机盲玩 + 最近常玩） -->
+      <section class="game-hub anim-in" id="game-hub" style="--d:6">
+        <div class="hub-head">
+          <div class="hub-head-title">
+            <h2>互动游戏馆 · 19 款精品玩法</h2>
+            <p>支持「线下聚会同屏」与「线上多房间联机」自由切换，点击即玩</p>
+          </div>
+          <div class="hub-search-row">
+            <input id="hub-search" class="hub-search" type="search" maxlength="20" placeholder="🔍 搜索游戏，如：转盘、骰子、卧底…" aria-label="搜索互动游戏">
+            <button id="hub-random" class="btn btn-seal sm" type="button">🎲 随机开一局</button>
+          </div>
+          <div id="hub-tabs" class="hub-tabs" role="tablist" aria-label="游戏分类"></div>
+        </div>
+        <div id="hub-recent" class="hub-recent" hidden></div>
+        <div id="hub-grid" class="hub-grid"></div>
+      </section>
+    </section>
+
+    <!-- ==================== 多玩法互动游戏舞台 ==================== -->
+    <section id="arcade-stage" hidden>
+      <div class="match-bar">
+        <button id="arcade-back" class="nav-pill back-pill" type="button">
+          <svg><use href="#i-back"/></svg><span>返回游戏馆</span>
+        </button>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <strong id="arcade-title" class="arcade-title"></strong>
+        <div id="arcade-tags" class="arcade-tags"></div>
+      </div>
+      <div id="arcade-mount" class="arcade-mount"></div>
+    </section>
+
+    <!-- ==================== 沉浸式游戏竞技台 ==================== -->
+    <section id="table" hidden>
+      <div class="match-bar">
+        <button id="to-lobby" class="nav-pill back-pill" type="button">
+          <svg><use href="#i-back"/></svg><span>大厅</span>
+        </button>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <span id="mode-name" class="mode-badge-text"></span>
+        <span class="spectator-pill" id="spectator-pill" hidden>
+          <svg><use href="#i-eye"/></svg><span id="spectator-text">观战</span>
+        </span>
+        <span class="turn-clock" id="turn-clock" aria-label="本手用时">
+          <svg><use href="#i-clock"/></svg><span id="clock-val">00:00</span>
+        </span>
+        <span id="connection" class="connection" role="status"></span>
+      </div>
+
+      <div class="arena-grid">
+        <!-- 左栏：在线房间票卡 + 选手铭牌 -->
+        <aside class="rail side-left">
+          <section class="plaque invite-plaque" id="invite-panel" hidden>
+            <div class="plaque-head">
+              <span id="room-title-label">在线对局房号</span>
+              <button id="copy-code" class="brass-link" type="button"><svg><use href="#i-copy"/></svg>复制</button>
+            </div>
+            <div class="code-line">
+              <strong id="room-code"></strong>
+              <div class="invite-btns">
+                <button id="invite" class="btn btn-seal sm" type="button"><svg><use href="#i-share"/></svg>邀请对战</button>
+                <button id="invite-watch" class="btn btn-subtle sm" type="button"><svg><use href="#i-eye"/></svg>分享观战</button>
+              </div>
+            </div>
+            <p id="wait-note" hidden>发送链接或 6 位房间号给好友，对方入座即自动开局。</p>
+          </section>
+
+          <section class="plaque players-plaque">
+            <div class="plaque-head desktop-only">
+              <span>对局席位</span>
+              <span id="seat-spectators" class="seat-watch-tag" hidden></span>
+            </div>
+            <div class="vs-shell">
+              <div id="players" class="players-list"></div>
+              <span class="vs-medallion" aria-hidden="true">VS</span>
+            </div>
+          </section>
+
+          <!-- 实时盘面势能评估卡（填补左栏空间，让棋局局势一目了然） -->
+          <section class="plaque eval-plaque desktop-only" id="eval-plaque">
+            <div class="plaque-head">
+              <span>实时盘面势能</span>
+              <span id="eval-state" class="eval-tag">势均力敌</span>
+            </div>
+            <div class="eval-nums">
+              <span>黑方 <strong id="eval-black">50%</strong></span>
+              <span>白方 <strong id="eval-white">50%</strong></span>
+            </div>
+            <div class="eval-track" aria-hidden="true">
+              <i class="eval-fill-b" id="eval-fill" style="width:50%"></i>
+            </div>
+            <p class="eval-note" id="eval-note">开局布阵中，天元与星位为要冲</p>
+          </section>
+
+          <!-- 棋台材质快捷切换卡（桌面左栏对称饱满） -->
+          <section class="plaque table-skin-plaque desktop-only">
+            <div class="plaque-head"><span>棋盘材质</span></div>
+            <div class="skin-swatches">
+              <button type="button" class="swatch is-active" data-set-theme="wood" aria-checked="true">
+                <span class="sw-preview sw-wood"></span><span>榧木</span>
+              </button>
+              <button type="button" class="swatch" data-set-theme="jade" aria-checked="false">
+                <span class="sw-preview sw-jade"></span><span>墨玉</span>
+              </button>
+              <button type="button" class="swatch" data-set-theme="porcelain" aria-checked="false">
+                <span class="sw-preview sw-porcelain"></span><span>青花</span>
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        <!-- 中栏：乌木包角棋盘 + 胜利光束 + 弹幕层 + 胜利结算浮层 -->
+        <section class="board-stage-card">
+          <div class="stage-head">
+            <div class="turn-readout">
+              <span id="round-label" class="round-chip"></span>
+              <h1 id="turn-label" aria-live="polite">对局棋盘</h1>
+            </div>
+            <span id="move-count" class="move-badge"></span>
+          </div>
+
+          <div class="board-tray">
+            <div class="tray-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div id="board" role="grid" aria-label="十五路五子棋盘，使用方向键移动，回车落子">
+              <svg id="win-svg" class="win-svg" viewBox="0 0 100 100" aria-hidden="true"></svg>
+            </div>
+
+            <!-- 实时喝彩/互动浮空弹幕层 -->
+            <div id="danmaku-layer" class="danmaku-layer" aria-hidden="true"></div>
+
+            <!-- 战术威胁告警浮标（冲四 / 活四） -->
+            <div id="threat-pill" class="threat-pill" hidden>⚡ 四连威胁 · 谨慎应手</div>
+
+            <!-- 开局对战速闪横幅 -->
+            <div id="match-intro" class="match-intro" hidden aria-hidden="true">
+              <div class="intro-inner">
+                <span class="intro-side" id="intro-black">黑棋</span>
+                <em class="intro-vs">VS</em>
+                <span class="intro-side" id="intro-white">白棋</span>
+              </div>
+              <small id="intro-sub">第 1 局 · 落子开弈</small>
+            </div>
+
+            <!-- 手机/精准防误触悬浮确认条 -->
+            <div id="confirm-bar" class="confirm-bar" hidden>
+              <span id="confirm-coord">H8</span>
+              <button id="confirm-place" class="btn btn-seal sm" type="button">确认落子</button>
+              <button id="confirm-cancel" class="btn btn-subtle sm" type="button">取消</button>
+            </div>
+
+            <!-- 电影感胜利/终局结算浮层 -->
+            <div id="victory-overlay" class="victory-overlay" hidden>
+              <div class="victory-card">
+                <div class="victory-crest"><svg><use href="#i-trophy"/></svg></div>
+                <span class="victory-sub" id="victory-sub">本局终局</span>
+                <h2 id="victory-title">黑棋获胜</h2>
+                <p id="victory-meta">共 25 手 · 五子连珠</p>
+                <div class="victory-actions">
+                  <button id="victory-again" class="btn btn-seal btn-shine sm" type="button">换色再战</button>
+                  <button id="victory-review" class="btn btn-subtle sm" type="button">复盘查看</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 终局复盘回放控制条 -->
+          <div id="replay-bar" class="replay-bar" hidden>
+            <button type="button" class="rp-btn" id="rp-start" aria-label="回到开局">⏮</button>
+            <button type="button" class="rp-btn" id="rp-prev" aria-label="上一手">◀</button>
+            <button type="button" class="rp-btn rp-play" id="rp-play" aria-label="自动回放">▶</button>
+            <button type="button" class="rp-btn" id="rp-next" aria-label="下一手">▶</button>
+            <button type="button" class="rp-btn" id="rp-end" aria-label="跳到终局">⏭</button>
+            <span id="rp-label" class="rp-label">终局</span>
+          </div>
+
+          <div class="stage-foot">
+            <span class="last-info"><i class="last-mark"></i><span id="last-move">最近落子</span></span>
+            <div class="stage-tools">
+              <button id="numbers" class="tool-btn" type="button" aria-pressed="false">显示手数</button>
+              <button id="skin-toggle" class="tool-btn" type="button" aria-pressed="false">切换棋盘</button>
+              <button id="confirm-toggle" class="tool-btn" type="button" aria-pressed="false" title="开启后先点选预览，再确认落子">
+                <svg><use href="#i-target"/></svg><span>防误触</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 右栏：操作台 + 喝彩互动条 + 精致棋谱卷 -->
+        <aside class="rail side-right">
+          <section class="plaque controls-plaque">
+            <div class="plaque-head desktop-only"><span>棋局操作</span></div>
+            <div id="offer" class="offer" hidden></div>
+            <div id="controls"></div>
+
+            <!-- 实时互动喝彩条（棋手与观战均可发送） -->
+            <div class="reaction-strip" id="reaction-bar" aria-label="发送对局互动喝彩">
+              <button type="button" class="react-btn" data-react="👏 妙手">👏 妙手</button>
+              <button type="button" class="react-btn" data-react="🔥 精彩">🔥 精彩</button>
+              <button type="button" class="react-btn" data-react="🍵 慢思">🍵 慢思</button>
+              <button type="button" class="react-btn" data-react="👍 佩服">👍 佩服</button>
+              <button type="button" class="react-btn" data-react="⚡ 决胜">⚡ 决胜</button>
+            </div>
+          </section>
+
+          <section class="plaque logs-plaque">
+            <div class="log-tabs log-tabs-3" role="tablist" aria-label="棋谱、聊天与动态">
+              <button class="log-tab is-active" id="tab-history" type="button" role="tab" aria-selected="true" aria-controls="panel-history">
+                棋谱 <span id="record-count" class="tab-badge"></span>
+              </button>
+              <button class="log-tab" id="tab-chat" type="button" role="tab" aria-selected="false" aria-controls="panel-chat">
+                聊天 <span id="chat-badge" class="tab-badge" hidden></span>
+              </button>
+              <button class="log-tab" id="tab-command" type="button" role="tab" aria-selected="false" aria-controls="panel-command">
+                指令
+              </button>
+            </div>
+
+            <div id="panel-history" class="log-body" role="tabpanel" aria-labelledby="tab-history">
+              <ol id="history"></ol>
+            </div>
+
+            <div id="panel-chat" class="log-body chat-box" role="tabpanel" aria-labelledby="tab-chat" hidden>
+              <ol id="chat-list" class="chat-list"></ol>
+              <form id="chat-form" class="command-line chat-form">
+                <input id="chat-input" maxlength="60" autocomplete="off" placeholder="发条消息或弹幕给对手/观众…">
+                <button class="sub-btn" type="submit">发送</button>
+              </form>
+            </div>
+
+            <div id="panel-command" class="log-body command-box" role="tabpanel" aria-labelledby="tab-command" hidden>
+              <form id="command">
+                <label for="command-input">快捷指令</label>
+                <div class="command-line">
+                  <input id="command-input" maxlength="48" autocomplete="off" placeholder="如：悔棋、同意、落子 H8">
+                  <button class="sub-btn" type="submit">执行</button>
+                </div>
+              </form>
+              <p id="activity-status" role="status"></p>
+              <ol id="events"></ol>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- 典藏页脚：作者与工作室信息 -->
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <span class="foot-stones" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>十五路自由五子棋 · 典藏对弈馆</span>
+      </div>
+      <div class="footer-credits">
+        <span class="credit-label">作者：</span>
+        <a href="https://github.com/oxomkbk" target="_blank" rel="noopener noreferrer" class="credit-link">
+          <svg><use href="#i-github"/></svg><span>GitHub：oxomkbk</span>
+        </a>
+        <span class="credit-dot" aria-hidden="true">·</span>
+        <a href="https://hillm.ai" target="_blank" rel="noopener noreferrer" class="credit-link">
+          <svg><use href="#i-globe"/></svg><span>工作室官网：hillm.ai</span>
+        </a>
+        <span class="credit-dot" aria-hidden="true">·</span>
+        <a href="https://human.rlybtd.com/" target="_blank" rel="noopener noreferrer" class="credit-link">
+          <svg aria-hidden="true"><use href="#i-globe"/></svg><span>Ai资源网</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <dialog id="dialog">
+    <form id="dialog-form">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button type="button" class="icon-btn" id="dialog-close" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <div id="dialog-body"></div>
+      <p id="dialog-error" role="alert" hidden></p>
+      <div id="dialog-actions"></div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" hidden></div>
+  <noscript>请开启 JavaScript 以开始对局。</noscript>
+</body>
+</html>

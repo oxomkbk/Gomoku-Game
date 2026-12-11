@@ -1,0 +1,5 @@
+Rapfi classical Gomoku engine, browser build from Gomoku Calculator.
+Distribution commit 3237231356a15733e22825c7af1f7843a2a6aca8
+https://github.com/gomocalc/gomocalc.github.io/tree/3237231356a15733e22825c7af1f7843a2a6aca8/build
+Engine project: https://github.com/dotb1ue/Rapfi-gomocup
+License: LICENSE-Rapfi.txt
